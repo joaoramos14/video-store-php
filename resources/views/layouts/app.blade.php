@@ -61,7 +61,7 @@
                 <div
                     class="max-w-[950px] mx-auto px-4 h-10 flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.1em]">
                     <span class="text-[#678]">Admin</span>
-                    <a href="{{ route('admin.genres.index') }}"
+                    <a href="{{ \App\Filament\Resources\Genres\GenreResource::getUrl(panel: 'admin') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Gêneros</a>
                     <a href="{{ route('admin.movies.index') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Filmes</a>

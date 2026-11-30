@@ -17,7 +17,8 @@ Route::middleware('auth')->group(function () {
 
     // Rotas admin
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::resource('genres', Admin\GenreController::class)->except('show');
+        // O CRUD de gêneros é do Filament (/admin/genres). Fica só o store, usado via fetch na tela de cadastro de filme; sai quando os filmes forem migrados.
+        Route::resource('genres', Admin\GenreController::class)->only('store');
         Route::resource('movies', Admin\MovieController::class)->except('show');
         Route::get('rentals', [Admin\RentalController::class, 'index'])->name('rentals.index');
         Route::post('rentals/{rental}/pickup', [Admin\RentalController::class, 'pickup'])->name('rentals.pickup');

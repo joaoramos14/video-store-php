@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Cadastro de gênero pelo TMDB: pela tela de gêneros (redirect) e pela tela de filme (JSON).
+ * Testa o cadastro de gênero via JSON usado pela tela de cadastro de filme.
  */
 class GenreStoreTest extends TestCase
 {
@@ -48,43 +48,6 @@ class GenreStoreTest extends TestCase
             ->assertJsonValidationErrors('name');
 
         $this->assertSame(1, Genre::count());
-    }
-
-    public function test_form_request_with_a_name_in_use_goes_back_with_an_error(): void
-    {
-        Genre::factory()->create(['tmdb_id' => 1, 'name' => 'Terror']);
-
-        $this->actingAs($this->admin())
-            ->from(route('admin.genres.create'))
-            ->post(route('admin.genres.store'), ['tmdb_id' => 2, 'name' => 'Terror'])
-            ->assertRedirect(route('admin.genres.create'))
-            ->assertSessionHasErrors('name');
-
-        $this->assertSame(1, Genre::count());
-    }
-
-    public function test_form_request_for_an_existing_genre_does_not_claim_success(): void
-    {
-        Genre::factory()->create(['tmdb_id' => 28, 'name' => 'Ação']);
-
-        $this->actingAs($this->admin())
-            ->from(route('admin.genres.create'))
-            ->post(route('admin.genres.store'), ['tmdb_id' => 28, 'name' => 'Ação'])
-            ->assertRedirect(route('admin.genres.create'))
-            ->assertSessionHasErrors('tmdb_id')
-            ->assertSessionMissing('status');
-
-        $this->assertSame(1, Genre::count());
-    }
-
-    public function test_form_request_for_a_new_genre_redirects_with_success(): void
-    {
-        $this->actingAs($this->admin())
-            ->post(route('admin.genres.store'), ['tmdb_id' => 28, 'name' => 'Ação'])
-            ->assertRedirect(route('admin.genres.index'))
-            ->assertSessionHas('status');
-
-        $this->assertDatabaseHas('genres', ['tmdb_id' => 28]);
     }
 
     public function test_tmdb_id_and_name_are_required(): void
