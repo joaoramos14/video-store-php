@@ -63,7 +63,7 @@
                     <span class="text-[#678]">Admin</span>
                     <a href="{{ \App\Filament\Resources\Genres\GenreResource::getUrl(panel: 'admin') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Gêneros</a>
-                    <a href="{{ route('admin.movies.index') }}"
+                    <a href="{{ \App\Filament\Resources\Movies\MovieResource::getUrl(panel: 'admin') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Filmes</a>
                     <a href="{{ route('admin.rentals.index') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Aluguéis</a>
