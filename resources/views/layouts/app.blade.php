@@ -65,7 +65,7 @@
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Gêneros</a>
                     <a href="{{ \App\Filament\Resources\Movies\MovieResource::getUrl(panel: 'admin') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Filmes</a>
-                    <a href="{{ route('admin.rentals.index') }}"
+                    <a href="{{ \App\Filament\Resources\Rentals\RentalResource::getUrl(panel: 'admin') }}"
                         class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Aluguéis</a>
                     <a href="{{ url('/admin') }}" class="ml-auto text-[#53c7ff] hover:text-white transition-colors">Painel admin →</a>
                 </div>

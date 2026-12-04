@@ -24,6 +24,15 @@ class Rental extends Model
     /** Estados que displayStatus() pode devolver (e que whereDisplayStatus() aceita). */
     public const DISPLAY_STATES = [self::RESERVED, self::ACTIVE, self::LATE, self::RETURNED, self::CANCELLED, self::EXPIRED];
 
+    public const DISPLAY_LABELS = [
+        self::RESERVED => 'Reservado',
+        self::ACTIVE => 'Em andamento',
+        self::LATE => 'Atrasado',
+        self::RETURNED => 'Devolvido',
+        self::CANCELLED => 'Cancelado',
+        self::EXPIRED => 'Expirado',
+    ];
+
     protected $fillable = [
         'user_id',
         'movie_id',
@@ -128,5 +137,10 @@ class Rental extends Model
     public function displayStatus(): string
     {
         return $this->isLate() ? self::LATE : $this->status;
+    }
+
+    public function displayStatusLabel(): string
+    {
+        return self::DISPLAY_LABELS[$this->displayStatus()] ?? $this->displayStatus();
     }
 }

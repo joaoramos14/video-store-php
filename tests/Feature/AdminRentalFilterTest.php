@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Rentals\Pages\ManageRentals;
 use App\Models\Movie;
 use App\Models\Rental;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -26,44 +28,43 @@ class AdminRentalFilterTest extends TestCase
         Rental::factory()->cancelled()->create(['movie_id' => $title('Reserva Cancelada')]);
     }
 
-    private function list(?string $status)
-    {
-        return $this->actingAs($this->admin())
-            ->get(route('admin.rentals.index', $status ? ['status' => $status] : []));
-    }
-
     public function test_cancelled_tab_lists_only_cancelled_reservations(): void
     {
-        $this->list('cancelled')->assertOk()
-            ->assertSee('Reserva Cancelada')
-            ->assertDontSee('Reserva Aberta')
-            ->assertDontSee('Reserva Vencida')
-            ->assertDontSee('Reserva Expirada');
+        $cancelled = Rental::where('status', Rental::CANCELLED)->get();
+        $others = Rental::where('status', '!=', Rental::CANCELLED)->get();
+
+        Livewire::actingAs($this->admin())
+            ->test(ManageRentals::class)
+            ->set('activeTab', Rental::CANCELLED)
+            ->assertCanSeeTableRecords($cancelled)
+            ->assertCanNotSeeTableRecords($others);
     }
 
     public function test_expired_tab_lists_only_reservations_marked_as_expired(): void
     {
-        $this->list('expired')->assertOk()
-            ->assertSee('Reserva Expirada')
-            ->assertDontSee('Reserva Vencida')
-            ->assertDontSee('Reserva Aberta')
-            ->assertDontSee('Reserva Cancelada');
+        $expired = Rental::where('status', Rental::EXPIRED)->get();
+        $others = Rental::where('status', '!=', Rental::EXPIRED)->get();
+
+        Livewire::actingAs($this->admin())
+            ->test(ManageRentals::class)
+            ->set('activeTab', Rental::EXPIRED)
+            ->assertCanSeeTableRecords($expired)
+            ->assertCanNotSeeTableRecords($others);
     }
 
     public function test_lapsed_reservation_stays_in_reserved_tab_until_the_command_runs(): void
     {
-        $this->list('reserved')->assertOk()
-            ->assertSee('Reserva Aberta')
-            ->assertSee('Reserva Vencida');
+        $component = Livewire::actingAs($this->admin())->test(ManageRentals::class);
+        $reserved = Rental::whereDisplayStatus(Rental::RESERVED)->get();
+        $component->set('activeTab', Rental::RESERVED)->assertCanSeeTableRecords($reserved);
 
         $this->artisan('rentals:expire-reservations')->assertSuccessful();
 
-        $this->list('reserved')->assertOk()
-            ->assertSee('Reserva Aberta')
-            ->assertDontSee('Reserva Vencida');
-
-        $this->list('expired')->assertOk()
-            ->assertSee('Reserva Vencida');
+        $component->set('activeTab', Rental::RESERVED)
+            ->assertCanSeeTableRecords(Rental::whereDisplayStatus(Rental::RESERVED)->get())
+            ->assertCanNotSeeTableRecords(Rental::where('status', Rental::EXPIRED)->get());
+        $component->set('activeTab', Rental::EXPIRED)
+            ->assertCanSeeTableRecords(Rental::whereDisplayStatus(Rental::EXPIRED)->get());
     }
 
     public function test_late_tab_lists_active_rentals_past_the_due_date(): void
@@ -71,13 +72,16 @@ class AdminRentalFilterTest extends TestCase
         Rental::factory()->create(['movie_id' => Movie::factory()->create(['title' => 'Dentro do Prazo'])->id]);
         Rental::factory()->late()->create(['movie_id' => Movie::factory()->create(['title' => 'Prazo Vencido'])->id]);
 
-        $this->list('late')->assertOk()
-            ->assertSee('Prazo Vencido')
-            ->assertDontSee('Dentro do Prazo');
+        $late = Rental::whereDisplayStatus(Rental::LATE)->get();
+        $active = Rental::whereDisplayStatus(Rental::ACTIVE)->get();
+        $component = Livewire::actingAs($this->admin())->test(ManageRentals::class);
 
-        $this->list('active')->assertOk()
-            ->assertSee('Dentro do Prazo')
-            ->assertDontSee('Prazo Vencido');
+        $component->set('activeTab', Rental::LATE)
+            ->assertCanSeeTableRecords($late)
+            ->assertCanNotSeeTableRecords($active);
+        $component->set('activeTab', Rental::ACTIVE)
+            ->assertCanSeeTableRecords($active)
+            ->assertCanNotSeeTableRecords($late);
     }
 
     public function test_sql_filter_matches_display_status_for_every_state(): void
@@ -100,7 +104,12 @@ class AdminRentalFilterTest extends TestCase
 
     public function test_the_new_tabs_are_shown(): void
     {
-        $this->list(null)->assertOk()
+        Livewire::actingAs($this->admin())
+            ->test(ManageRentals::class)
+            ->assertSee('Reservados')
+            ->assertSee('Em andamento')
+            ->assertSee('Atrasados')
+            ->assertSee('Devolvidos')
             ->assertSee('Cancelados')
             ->assertSee('Expirados');
     }

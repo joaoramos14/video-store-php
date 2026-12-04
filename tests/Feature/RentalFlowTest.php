@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\RentalException;
 use App\Models\Movie;
 use App\Models\PriceTier;
 use App\Models\Rental;
 use App\Models\User;
+use App\Services\RentalService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -106,7 +108,7 @@ class RentalFlowTest extends TestCase
         $movie = $this->movie(stock: 5);
 
         $this->reserve($user, $movie);
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->reserve($user, $movie)->assertSessionHas('error');
         $this->assertSame(1, Rental::count());
@@ -116,11 +118,10 @@ class RentalFlowTest extends TestCase
     {
         $user = $this->customer();
         $movie = $this->movie(stock: 1);
-        $admin = $this->admin();
 
         $this->reserve($user, $movie);
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
+        app(RentalService::class)->giveBack(Rental::first());
 
         $this->reserve($user, $movie)->assertSessionMissing('error');
         $this->assertSame(2, Rental::count());
@@ -158,7 +159,7 @@ class RentalFlowTest extends TestCase
         $user = $this->customer();
         $movie = $this->movie();
         $this->reserve($user, $movie);
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->actingAs($user)->post(route('rentals.cancel', Rental::first()))
             ->assertSessionHas('error');
@@ -229,8 +230,7 @@ class RentalFlowTest extends TestCase
         $this->reserve($this->customer(), $movie, 3);
 
         $this->travelTo(Carbon::parse(self::START)->addHours(2));
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()))
-            ->assertSessionHas('status');
+        app(RentalService::class)->pickup(Rental::first());
 
         $rental = Rental::first();
         $this->assertSame(Rental::ACTIVE, $rental->status);
@@ -239,24 +239,17 @@ class RentalFlowTest extends TestCase
         $this->assertSame(1, $movie->fresh()->stock);       // a cópia já estava separada pela reserva
     }
 
-    public function test_only_admins_can_confirm_pickup(): void
-    {
-        $user = $this->customer();
-        $this->reserve($user, $this->movie());
-
-        $this->actingAs($user)->post(route('admin.rentals.pickup', Rental::first()))->assertForbidden();
-
-        $this->assertSame(Rental::RESERVED, Rental::first()->status);
-    }
-
     public function test_pickup_after_the_deadline_is_refused_until_the_command_expires_it(): void
     {
         $movie = $this->movie(stock: 1);
         $this->reserve($this->customer(), $movie);
 
         $this->travelTo(Carbon::parse(self::START)->addHours(25));
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()))
-            ->assertSessionHas('error');
+        $this->assertThrows(
+            fn () => app(RentalService::class)->pickup(Rental::first()),
+            RentalException::class,
+            'O prazo de retirada desta reserva terminou.',
+        );
 
         // A retirada só recusa: nada muda até o comando agendado rodar
         $this->assertSame(Rental::RESERVED, Rental::first()->status);
@@ -271,14 +264,15 @@ class RentalFlowTest extends TestCase
     public function test_pickup_cannot_happen_twice(): void
     {
         $this->reserve($this->customer(), $this->movie());
-        $admin = $this->admin();
-
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
         $dueAt = Rental::first()->due_at;
 
         $this->travelTo(now()->addDay());
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()))
-            ->assertSessionHas('error');
+        $this->assertThrows(
+            fn () => app(RentalService::class)->pickup(Rental::first()),
+            RentalException::class,
+            'Este filme já foi retirado.',
+        );
 
         $this->assertTrue(Rental::first()->due_at->equalTo($dueAt));
     }
@@ -288,12 +282,11 @@ class RentalFlowTest extends TestCase
     public function test_return_on_time_has_no_late_fee_and_restores_stock(): void
     {
         $movie = $this->movie(stock: 2, price: 10);
-        $admin = $this->admin();
         $this->reserve($this->customer(), $movie, 3);
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->travelTo(now()->addDays(2));
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()));
+        app(RentalService::class)->giveBack(Rental::first());
 
         $rental = Rental::first();
         $this->assertSame(Rental::RETURNED, $rental->status);
@@ -305,12 +298,11 @@ class RentalFlowTest extends TestCase
     public function test_late_return_charges_daily_price_times_days_late_times_1_5(): void
     {
         $movie = $this->movie(stock: 1, price: 10);
-        $admin = $this->admin();
         $this->reserve($this->customer(), $movie, 3);                  // total 30,00
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->travelTo(now()->addDays(3)->addDays(2));                // 2 dias depois do prazo
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()));
+        app(RentalService::class)->giveBack(Rental::first());
 
         $this->assertEquals('30.00', Rental::first()->late_fee);       // 2 * 10 * 1,5
     }
@@ -318,12 +310,11 @@ class RentalFlowTest extends TestCase
     public function test_a_fraction_of_a_day_late_counts_as_a_full_day(): void
     {
         $movie = $this->movie(stock: 1, price: 10);
-        $admin = $this->admin();
         $this->reserve($this->customer(), $movie, 1);
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->travelTo(now()->addDay()->addHour());                   // 1 hora depois do prazo
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()));
+        app(RentalService::class)->giveBack(Rental::first());
 
         $this->assertEquals('15.00', Rental::first()->late_fee);       // 1 * 10 * 1,5
     }
@@ -332,7 +323,7 @@ class RentalFlowTest extends TestCase
     {
         $movie = $this->movie(stock: 1);
         $this->reserve($this->customer(), $movie, 1);
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->travelTo(now()->addDays(2));
 
@@ -347,8 +338,11 @@ class RentalFlowTest extends TestCase
         $movie = $this->movie(stock: 2);
         $this->reserve($this->customer(), $movie);
 
-        $this->actingAs($this->admin())->post(route('admin.rentals.return', Rental::first()))
-            ->assertSessionHas('error');
+        $this->assertThrows(
+            fn () => app(RentalService::class)->giveBack(Rental::first()),
+            RentalException::class,
+            'Este filme ainda não foi retirado. Confirme a retirada antes de registrar a devolução.',
+        );
 
         $this->assertSame(Rental::RESERVED, Rental::first()->status);
         $this->assertSame(1, $movie->fresh()->stock);
@@ -357,13 +351,15 @@ class RentalFlowTest extends TestCase
     public function test_cannot_return_twice(): void
     {
         $movie = $this->movie(stock: 1);
-        $admin = $this->admin();
         $this->reserve($this->customer(), $movie);
-        $this->actingAs($admin)->post(route('admin.rentals.pickup', Rental::first()));
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
+        app(RentalService::class)->giveBack(Rental::first());
 
-        $this->actingAs($admin)->post(route('admin.rentals.return', Rental::first()))
-            ->assertSessionHas('error');
+        $this->assertThrows(
+            fn () => app(RentalService::class)->giveBack(Rental::first()),
+            RentalException::class,
+            'Este filme já foi devolvido.',
+        );
 
         $this->assertSame(1, $movie->fresh()->stock);
     }
@@ -384,7 +380,7 @@ class RentalFlowTest extends TestCase
     public function test_cannot_review_someone_elses_rental(): void
     {
         $this->reserve($this->customer(), $this->movie());
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->actingAs($this->customer())
             ->post(route('reviews.store', Rental::first()), ['rating' => 5])
@@ -397,7 +393,7 @@ class RentalFlowTest extends TestCase
     {
         $user = $this->customer();
         $this->reserve($user, $this->movie());
-        $this->actingAs($this->admin())->post(route('admin.rentals.pickup', Rental::first()));
+        app(RentalService::class)->pickup(Rental::first());
 
         $this->actingAs($user)->post(route('reviews.store', Rental::first()), ['rating' => 4, 'comment' => 'Bom'])
             ->assertSessionHas('status');
@@ -432,12 +428,4 @@ class RentalFlowTest extends TestCase
             ->assertSee('Cancelar reserva');
     }
 
-    public function test_admin_rentals_page_offers_pickup_for_reservations(): void
-    {
-        $this->reserve($this->customer(), $this->movie());
-
-        $this->actingAs($this->admin())->get(route('admin.rentals.index', ['status' => 'reserved']))
-            ->assertOk()
-            ->assertSee('Confirmar retirada');
-    }
 }
