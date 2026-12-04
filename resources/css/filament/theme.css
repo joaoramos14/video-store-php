@@ -1,0 +1,73 @@
+/* Carrega o tema oficial do Filament a partir deste arquivo compartilhado pelos painéis. */
+@import '../../../vendor/filament/filament/resources/css/theme.css';
+
+/* Inclui no Tailwind os componentes dos resources e os templates próprios do Filament. */
+@source "../../../app/Filament";
+@source "../../views/filament";
+
+/* Padroniza os cantos do painel em 3px; rounded-full mantém a forma circular. */
+@theme {
+    --radius-xs: 3px;
+    --radius-sm: 3px;
+    --radius-md: 3px;
+    --radius-lg: 3px;
+    --radius-xl: 3px;
+    --radius-2xl: 3px;
+    --radius-3xl: 3px;
+    --radius-4xl: 3px;
+}
+
+/* Aproxima os cabeçalhos das tabelas do padrão tipográfico do site. */
+.fi-ta-header-cell,
+.fi-ta-header-group-cell {
+    border-bottom: 1px solid #2c3440;
+    color: #678;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Aplica o realce azul acinzentado do site ao passar pelas linhas da tabela. */
+.fi-ta-row:hover > .fi-ta-cell {
+    background-color: rgb(44 52 64 / 50%);
+}
+
+/* Unifica a tipografia dos rótulos dos campos e dos títulos de seção. */
+.fi-fo-field-label,
+.fi-section-header-heading {
+    color: #9ab;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Aproxima a barra superior do header do site, com 72px e uma borda discreta. */
+.fi-topbar {
+    min-height: 72px;
+    background-color: #14181c;
+    border-bottom: 1px solid #2c3440;
+    box-shadow: none;
+    --topbar-height: 72px;
+}
+
+/* Exibe os itens de navegação como links do site, sem fundo ativo. */
+.fi-topbar-item-btn {
+    color: #9ab;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 150ms ease;
+}
+
+.fi-topbar-item-btn:hover {
+    color: #fff;
+}
+
+.fi-topbar-item.fi-active .fi-topbar-item-btn,
+.fi-topbar-item.fi-active .fi-topbar-item-btn:hover {
+    color: #53c7ff;
+    background-color: transparent;
+}

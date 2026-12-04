@@ -2,13 +2,13 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\SiteIdentity;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -22,7 +22,7 @@ class AccountPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return SiteIdentity::apply($panel)
             ->id('account')
             ->path('account')
             ->login()
@@ -32,10 +32,6 @@ class AccountPanelProvider extends PanelProvider
                 // Também é o destino padrão do Filament depois do login e do cadastro.
                 Route::get('/', fn () => redirect()->route('movies.index'))->name('home');
             })
-            ->brandName('7 Rent')
-            ->colors([
-                'primary' => Color::Sky,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

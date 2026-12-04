@@ -30,6 +30,9 @@
                     class="text-[#9ab] hover:text-white transition-colors">Catálogo</a>
                 <a href="{{ route('rentals.index') }}" class="text-[#9ab] hover:text-white transition-colors">Meus
                     aluguéis</a>
+                @if (auth()->user()?->isAdmin())
+                    <a href="{{ url('/admin') }}" class="text-[#53c7ff] hover:text-white transition-colors">Painel admin</a>
+                @endif
                 @auth
                     <!-- Área do usuário: separada dos links por uma linha vertical -->
                     <div class="flex items-center gap-3 pl-5 border-l border-[#2c3440]">
@@ -55,22 +58,6 @@
             </nav>
         </div>
 
-        @if (auth()->user()?->isAdmin())
-            <!-- Subnavegação do administrador -->
-            <div class="bg-[#1b2229] border-t border-[#2c3440]">
-                <div
-                    class="max-w-[950px] mx-auto px-4 h-10 flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.1em]">
-                    <span class="text-[#678]">Admin</span>
-                    <a href="{{ \App\Filament\Resources\Genres\GenreResource::getUrl(panel: 'admin') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Gêneros</a>
-                    <a href="{{ \App\Filament\Resources\Movies\MovieResource::getUrl(panel: 'admin') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Filmes</a>
-                    <a href="{{ \App\Filament\Resources\Rentals\RentalResource::getUrl(panel: 'admin') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Aluguéis</a>
-                    <a href="{{ url('/admin') }}" class="ml-auto text-[#53c7ff] hover:text-white transition-colors">Painel admin →</a>
-                </div>
-            </div>
-        @endif
     </header>
 
     <!-- Conteúdo -->
