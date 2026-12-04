@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Client\ConnectionException;
+use App\Exceptions\TmdbException;
 
 /**
  * Acesso à API do TMDB: chave, idioma, tempo limite e SSL ficam só aqui.
@@ -14,6 +15,7 @@ use Illuminate\Http\Client\ConnectionException;
 class TmdbClient
 {
     private const API = 'https://api.themoviedb.org/3';
+    private const IMG = 'https://image.tmdb.org/t/p';
 
     /** Sem chave no .env a API sempre recusa. */
     public function hasKey(): bool
@@ -31,6 +33,72 @@ class TmdbClient
                 'language' => 'pt-BR',
                 ...$query,
             ]);
+    }
+
+    /** Busca filmes e devolve uma lista curta para seleção no formulário. */
+    public function searchMovies(string $query): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return [];
+        }
+
+        $response = $this->request('/search/movie', ['query' => $query]);
+
+        return collect($response->json()['results'] ?? [])->take(8)->map(fn ($movie) => [
+            'id' => $movie['id'],
+            'title' => $movie['title'] ?? '',
+            'year' => substr($movie['release_date'] ?? '', 0, 4) ?: null,
+            'poster' => ! empty($movie['poster_path']) ? self::IMG . '/w92' . $movie['poster_path'] : null,
+        ])->values()->all();
+    }
+
+    /** Retorna os detalhes do filme no formato usado pelo cadastro de filmes. */
+    public function movieDetails(int $id): array
+    {
+        $movie = $this->request("/movie/{$id}", ['append_to_response' => 'credits'])->json();
+        $director = collect($movie['credits']['crew'] ?? [])->firstWhere('job', 'Director')['name'] ?? null;
+
+        return [
+            'tmdb_id' => $movie['id'],
+            'title' => $movie['title'] ?? '',
+            'director' => $director,
+            'synopsis' => $movie['overview'] ?? '',
+            'year' => (int) substr($movie['release_date'] ?? '', 0, 4) ?: null,
+            'duration' => $movie['runtime'] ?? null,
+            'cover' => ! empty($movie['poster_path']) ? self::IMG . '/w500' . $movie['poster_path'] : null,
+            // Mantém a ordem do TMDB; o primeiro gênero é o principal.
+            'genres' => collect($movie['genres'] ?? [])->map(fn ($genre) => [
+                'id' => $genre['id'],
+                'name' => $genre['name'] ?? '',
+            ])->values()->all(),
+        ];
+    }
+
+    /** Faz uma chamada ao TMDB e converte falhas em mensagens para o administrador. */
+    private function request(string $path, array $query = []): Response
+    {
+        if (! $this->hasKey()) {
+            throw new TmdbException('Configure a TMDB_API_KEY no .env para usar o TMDB.');
+        }
+
+        try {
+            $response = $this->get($path, $query);
+        } catch (ConnectionException) {
+            throw new TmdbException('Não foi possível consultar o TMDB agora.');
+        }
+
+        if (! $response->successful()) {
+            $message = match ($response->status()) {
+                401 => 'O TMDB recusou a chave. Confira a TMDB_API_KEY no .env.',
+                404 => $path !== '/search/movie' ? 'Filme não encontrado no TMDB.' : 'O TMDB não respondeu como esperado. Tente novamente.',
+                default => 'O TMDB não respondeu como esperado. Tente novamente.',
+            };
+
+            throw new TmdbException($message);
+        }
+
+        return $response;
     }
 
     /**
