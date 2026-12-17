@@ -1,6 +1,6 @@
 # 7 Rent — locadora de filmes
 
-Sistema de locadora desenvolvido com Laravel 13 e MySQL. O cliente reserva filmes pelo site, retira na loja e devolve no balcão. O cadastro de filmes e gêneros conta com integração à API do [TMDB](https://www.themoviedb.org/).
+Sistema de locadora desenvolvido com Laravel 13, Filament 5, Livewire 4 e MySQL. O cliente reserva filmes pelo site, retira na loja e devolve no balcão. O cadastro de filmes e gêneros conta com integração à API do [TMDB](https://www.themoviedb.org/).
 
 > Projeto de treinamento para praticar Laravel, Docker e integração com APIs.
 
@@ -15,6 +15,20 @@ O cliente pode cancelar a reserva antes da retirada. Caso ninguém retire o film
 **Multa por atraso:** cada dia ou fração de dia de atraso custa 1,5 vez o valor da diária do aluguel.
 
 O cliente só pode avaliar filmes que já retirou e pode registrar uma avaliação por aluguel.
+
+## Acesso e funcionalidades
+
+O site do cliente inclui o catálogo, a página de cada filme e a área **Meus aluguéis**. É necessário entrar para acessar as páginas do catálogo e dos aluguéis. Visitantes que tentam acessar uma página protegida são levados ao login.
+
+Clientes criam uma conta em `/account/register` e entram em `/account/login`. As telas de autenticação são fornecidas pelo Filament.
+
+O painel administrativo fica em `/admin` e só pode ser acessado por usuários com `is_admin` habilitado. Ele oferece:
+
+- **Gêneros:** cadastro com sugestões do TMDB.
+- **Filmes:** busca no TMDB que preenche os dados do formulário e permite cadastrar o gênero principal que ainda não exista.
+- **Aluguéis:** acompanhamento em abas por situação, confirmação de retirada e registro de devolução.
+
+Usuários administradores veem o link **Painel admin** no topo do site.
 
 ## Requisitos
 
@@ -55,9 +69,9 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate --seed
 ```
 
-Acesse [http://localhost:8000](http://localhost:8000).
+Acesse [http://localhost:8000](http://localhost:8000). O Vite roda no container `vite` e serve os assets durante o desenvolvimento.
 
-O navegador solicitará e-mail e senha (autenticação HTTP Basic). O seed cria duas contas:
+O seed cria duas contas de exemplo:
 
 | Perfil  | E-mail                | Senha  |
 |---------|-----------------------|--------|
@@ -83,9 +97,19 @@ Crie uma chave gratuita em https://www.themoviedb.org/settings/api e coloque no 
 TMDB_API_KEY=sua-chave
 ```
 
-Todo gênero é cadastrado com o ID do TMDB, para evitar duplicatas. Ao cadastrar um filme pela busca, se o gênero principal dele ainda não existir, a tela oferece adicioná-lo na hora.
+O painel de gêneros permite escolher sugestões retornadas pelo TMDB. Ao buscar um filme para cadastrar, os dados do formulário são preenchidos pela API e, se o gênero principal ainda não existir, ele pode ser cadastrado durante o processo.
 
 Se o certificado da rede bloquear a conexão SSL, use `TMDB_VERIFY_SSL=false`, apenas em desenvolvimento.
+
+## Tema do painel
+
+O tema compartilhado dos painéis Filament fica em `resources/css/filament/theme.css` e é compilado pelo Vite junto com os assets do site. Se alterar `vite.config.js`, reinicie o Vite:
+
+```bash
+docker compose restart vite
+```
+
+Em produção, `npm run build` inclui o tema junto com os demais assets configurados no Vite.
 
 ## Testes
 

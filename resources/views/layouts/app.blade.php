@@ -30,24 +30,34 @@
                     class="text-[#9ab] hover:text-white transition-colors">Catálogo</a>
                 <a href="{{ route('rentals.index') }}" class="text-[#9ab] hover:text-white transition-colors">Meus
                     aluguéis</a>
+                @if (auth()->user()?->isAdmin())
+                    <a href="{{ url('/admin') }}" class="text-[#53c7ff] hover:text-white transition-colors">Painel admin</a>
+                @endif
+                @auth
+                    <!-- Área do usuário: separada dos links por uma linha vertical -->
+                    <div class="flex items-center gap-3 pl-5 border-l border-[#2c3440]">
+                        <span class="flex items-center gap-2 normal-case tracking-normal" title="{{ auth()->user()->name }}">
+                            <!-- Inicial do nome, no azul da marca -->
+                            <span class="w-7 h-7 rounded-full bg-[#1f7fb8] text-white text-[12px] font-bold flex items-center justify-center" aria-hidden="true">
+                                {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                            </span>
+                            <span class="hidden sm:inline text-white text-[13px] font-semibold max-w-[140px] truncate">
+                                {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}
+                            </span>
+                        </span>
+
+                        <form method="POST" action="{{ route('filament.account.auth.logout') }}">
+                            @csrf
+                            <button type="submit"
+                                class="px-2.5 py-1 rounded-[3px] border border-[#2c3440] text-[#9ab] text-[11px] font-semibold uppercase tracking-[0.1em] hover:text-white hover:border-[#678] transition-colors cursor-pointer">
+                                Sair
+                            </button>
+                        </form>
+                    </div>
+                @endauth
             </nav>
         </div>
 
-        @if (auth()->user()?->isAdmin())
-            <!-- Subnavegação do administrador -->
-            <div class="bg-[#1b2229] border-t border-[#2c3440]">
-                <div
-                    class="max-w-[950px] mx-auto px-4 h-10 flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.1em]">
-                    <span class="text-[#678]">Admin</span>
-                    <a href="{{ route('admin.genres.index') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Gêneros</a>
-                    <a href="{{ route('admin.movies.index') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Filmes</a>
-                    <a href="{{ route('admin.rentals.index') }}"
-                        class="text-[#9ab] hover:text-[#53c7ff] transition-colors">Aluguéis</a>
-                </div>
-            </div>
-        @endif
     </header>
 
     <!-- Conteúdo -->
