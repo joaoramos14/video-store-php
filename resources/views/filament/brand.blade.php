@@ -1,9 +1,9 @@
-{{-- Estilos inline porque o painel não carrega as classes Tailwind usadas pelo site. --}}
-<span style="display: inline-flex; align-items: center; gap: 0.75rem;">
-    <span aria-hidden="true" style="display: inline-flex; align-items: center;">
-        <span style="width: 18px; height: 18px; border-radius: 50%; background: #1f7fb8;"></span>
-        <span style="width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; background: #53c7ff;"></span>
-        <span style="width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; background: #b5e8ff;"></span>
+{{-- As classes Tailwind desta logo são compiladas pelo tema compartilhado dos painéis. --}}
+<span class="inline-flex items-center gap-3">
+    <span class="inline-flex items-center" aria-hidden="true">
+        <span class="h-[18px] w-[18px] rounded-full bg-[#1f7fb8]"></span>
+        <span class="-ml-1 h-[18px] w-[18px] rounded-full bg-[#53c7ff]"></span>
+        <span class="-ml-1 h-[18px] w-[18px] rounded-full bg-[#b5e8ff]"></span>
     </span>
-    <span style="color: #fff; font-size: 20px; font-weight: 700; letter-spacing: -0.025em;">7 Rent</span>
+    <span class="text-[20px] font-bold tracking-tight text-white">7 Rent</span>
 </span>

@@ -51,7 +51,7 @@ class RentalResourceTest extends TestCase
         Livewire::actingAs($this->admin())
             ->test(ManageRentals::class)
             ->callAction(TestAction::make('pickup')->table($rental))
-            ->assertNotified('Retirada confirmada. Devolução prevista para ' . $expectedDueDate . '.');
+            ->assertNotified('Retirada confirmada. Devolução prevista para '.$expectedDueDate.'.');
 
         $rental->refresh();
         $this->assertSame(Rental::ACTIVE, $rental->status);

@@ -20,7 +20,7 @@ class AdminRentalFilterTest extends TestCase
     {
         parent::setUp();
 
-        $title = fn(string $t) => Movie::factory()->create(['title' => $t])->id;
+        $title = fn (string $t) => Movie::factory()->create(['title' => $t])->id;
 
         Rental::factory()->reserved()->create(['movie_id' => $title('Reserva Aberta')]);
         Rental::factory()->lapsed()->create(['movie_id' => $title('Reserva Vencida')]);
@@ -95,7 +95,7 @@ class AdminRentalFilterTest extends TestCase
         Rental::factory()->reserved()->create(['reserved_until' => now()]);
 
         foreach (Rental::DISPLAY_STATES as $state) {
-            $expected = Rental::all()->filter(fn(Rental $r) => $r->displayStatus() === $state)->pluck('id')->sort()->values();
+            $expected = Rental::all()->filter(fn (Rental $r) => $r->displayStatus() === $state)->pluck('id')->sort()->values();
             $actual = Rental::whereDisplayStatus($state)->pluck('id')->sort()->values();
 
             $this->assertEquals($expected, $actual, "Estado {$state}");

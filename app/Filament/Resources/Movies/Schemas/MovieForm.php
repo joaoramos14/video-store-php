@@ -35,7 +35,7 @@ class MovieForm
                                 try {
                                     return collect(app(TmdbClient::class)->searchMovies($search))
                                         ->mapWithKeys(fn (array $movie): array => [
-                                            $movie['id'] => $movie['title'] . ($movie['year'] ? " ({$movie['year']})" : ''),
+                                            $movie['id'] => $movie['title'].($movie['year'] ? " ({$movie['year']})" : ''),
                                         ])->all();
                                 } catch (TmdbException $exception) {
                                     Notification::make()->title($exception->getMessage())->danger()->send();
@@ -107,10 +107,10 @@ class MovieForm
                             ->preload()
                             ->required()
                             ->helperText(fn (Get $get): ?string => filled($get('missing_genre_name'))
-                                ? 'O gênero principal deste filme no TMDB é "' . $get('missing_genre_name') . '", que ainda não está cadastrado.'
+                                ? 'O gênero principal deste filme no TMDB é "'.$get('missing_genre_name').'", que ainda não está cadastrado.'
                                 : null)
                             ->hintAction(Action::make('createGenreFromTmdb')
-                                ->label(fn (Get $get): string => 'Cadastrar ' . $get('missing_genre_name') . ' e usar')
+                                ->label(fn (Get $get): string => 'Cadastrar '.$get('missing_genre_name').' e usar')
                                 ->visible(fn (Get $get): bool => filled($get('missing_genre_tmdb_id')))
                                 ->action(function (Get $get, Set $set): void {
                                     $tmdbId = (int) $get('missing_genre_tmdb_id');
@@ -135,7 +135,7 @@ class MovieForm
                             ->label('Faixa de preço')
                             ->required()
                             ->preload()
-                            ->getOptionLabelFromRecordUsing(fn ($record): string => $record->name . ' · R$ ' . number_format($record->daily_price, 2, ',', '.') . '/dia'),
+                            ->getOptionLabelFromRecordUsing(fn ($record): string => $record->name.' · R$ '.number_format($record->daily_price, 2, ',', '.').'/dia'),
                         TextInput::make('stock')->label('Estoque')->numeric()->integer()->required()->minValue(0)->default(1),
                     ]),
             ]);

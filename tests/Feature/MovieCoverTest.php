@@ -19,5 +19,4 @@ class MovieCoverTest extends TestCase
         $this->assertNull(Movie::factory()->make(['cover' => '/m.jpg'])->cover_url);
         $this->assertNull(Movie::factory()->make(['cover' => null])->cover_url);
     }
-
 }

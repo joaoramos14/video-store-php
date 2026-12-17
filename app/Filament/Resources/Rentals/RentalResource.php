@@ -69,17 +69,17 @@ class RentalResource extends Resource
                 TextColumn::make('rented_at')
                     ->label('Retirada')
                     ->state(fn (Rental $record): ?string => $record->isReserved()
-                        ? 'até ' . $record->reserved_until?->format('d/m H:i')
+                        ? 'até '.$record->reserved_until?->format('d/m H:i')
                         : $record->rented_at?->format('d/m/Y')),
                 TextColumn::make('returned_at')
                     ->label('Devolução')
                     ->state(fn (Rental $record): ?string => $record->returned_at?->format('d/m/Y')
-                        ?? ($record->isOut() ? 'até ' . $record->due_at?->format('d/m/Y') : null)),
+                        ?? ($record->isOut() ? 'até '.$record->due_at?->format('d/m/Y') : null)),
                 TextColumn::make('total_price')
                     ->label('Valor')
-                    ->state(fn (Rental $record): string => 'R$ ' . number_format((float) $record->total_price + (float) $record->late_fee, 2, ',', '.'))
+                    ->state(fn (Rental $record): string => 'R$ '.number_format((float) $record->total_price + (float) $record->late_fee, 2, ',', '.'))
                     ->description(fn (Rental $record): ?string => (float) $record->late_fee > 0
-                        ? 'multa R$ ' . number_format((float) $record->late_fee, 2, ',', '.')
+                        ? 'multa R$ '.number_format((float) $record->late_fee, 2, ',', '.')
                         : null),
             ])
             ->recordActions([
@@ -87,8 +87,8 @@ class RentalResource extends Resource
                     ->label('Confirmar retirada')
                     ->visible(fn (Rental $record): bool => $record->isReserved())
                     ->requiresConfirmation()
-                    ->modalHeading(fn (Rental $record): string => 'Confirmar retirada de ' . $record->movie->title)
-                    ->modalDescription(fn (Rental $record): string => 'Cliente: ' . $record->user->name)
+                    ->modalHeading(fn (Rental $record): string => 'Confirmar retirada de '.$record->movie->title)
+                    ->modalDescription(fn (Rental $record): string => 'Cliente: '.$record->user->name)
                     ->action(function (Rental $record): void {
                         try {
                             $rental = app(RentalService::class)->pickup($record);
@@ -99,7 +99,7 @@ class RentalResource extends Resource
                         }
 
                         Notification::make()
-                            ->title('Retirada confirmada. Devolução prevista para ' . $rental->due_at->format('d/m/Y') . '.')
+                            ->title('Retirada confirmada. Devolução prevista para '.$rental->due_at->format('d/m/Y').'.')
                             ->success()
                             ->send();
                     }),
@@ -107,8 +107,8 @@ class RentalResource extends Resource
                     ->label('Registrar devolução')
                     ->visible(fn (Rental $record): bool => $record->isOut())
                     ->requiresConfirmation()
-                    ->modalHeading(fn (Rental $record): string => 'Registrar devolução de ' . $record->movie->title)
-                    ->modalDescription(fn (Rental $record): string => 'Cliente: ' . $record->user->name)
+                    ->modalHeading(fn (Rental $record): string => 'Registrar devolução de '.$record->movie->title)
+                    ->modalDescription(fn (Rental $record): string => 'Cliente: '.$record->user->name)
                     ->action(function (Rental $record): void {
                         try {
                             $rental = app(RentalService::class)->giveBack($record);
@@ -120,7 +120,7 @@ class RentalResource extends Resource
 
                         $notification = Notification::make()->title('Devolução registrada com sucesso!')->success();
                         if ((float) $rental->late_fee > 0) {
-                            $notification->body('Multa por atraso: R$ ' . number_format((float) $rental->late_fee, 2, ',', '.'));
+                            $notification->body('Multa por atraso: R$ '.number_format((float) $rental->late_fee, 2, ',', '.'));
                         }
                         $notification->send();
                     }),

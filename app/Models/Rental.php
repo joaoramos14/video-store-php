@@ -14,12 +14,17 @@ class Rental extends Model
 
     // Fluxo: reserved -> active -> returned. Desvios: cancelled (cliente desistiu) e expired (ninguém retirou).
     // O atraso não é gravado: um aluguel active com prazo vencido é calculado por isLate()/displayStatus().
-    public const RESERVED  = 'reserved';
-    public const ACTIVE    = 'active';
-    public const LATE      = 'late';      // só para exibição (displayStatus()); nunca é gravado no banco
-    public const RETURNED  = 'returned';
+    public const RESERVED = 'reserved';
+
+    public const ACTIVE = 'active';
+
+    public const LATE = 'late';      // só para exibição (displayStatus()); nunca é gravado no banco
+
+    public const RETURNED = 'returned';
+
     public const CANCELLED = 'cancelled';
-    public const EXPIRED   = 'expired';
+
+    public const EXPIRED = 'expired';
 
     /** Estados que displayStatus() pode devolver (e que whereDisplayStatus() aceita). */
     public const DISPLAY_STATES = [self::RESERVED, self::ACTIVE, self::LATE, self::RETURNED, self::CANCELLED, self::EXPIRED];
@@ -49,15 +54,15 @@ class Rental extends Model
     protected function casts(): array
     {
         return [
-            'user_id'        => 'integer',
-            'movie_id'       => 'integer',
-            'days'           => 'integer',
-            'total_price'    => 'decimal:2',
-            'late_fee'       => 'decimal:2',
+            'user_id' => 'integer',
+            'movie_id' => 'integer',
+            'days' => 'integer',
+            'total_price' => 'decimal:2',
+            'late_fee' => 'decimal:2',
             'reserved_until' => 'datetime',
-            'rented_at'      => 'datetime',
-            'due_at'         => 'datetime',
-            'returned_at'    => 'datetime',
+            'rented_at' => 'datetime',
+            'due_at' => 'datetime',
+            'returned_at' => 'datetime',
         ];
     }
 
@@ -96,8 +101,8 @@ class Rental extends Model
     {
         return match ($state) {
             self::ACTIVE => $query->where('status', self::ACTIVE)->where('due_at', '>=', now()),
-            self::LATE   => $query->where('status', self::ACTIVE)->where('due_at', '<', now()),
-            default      => $query->where('status', $state),
+            self::LATE => $query->where('status', self::ACTIVE)->where('due_at', '<', now()),
+            default => $query->where('status', $state),
         };
     }
 

@@ -6,6 +6,7 @@ use App\Exceptions\RentalException;
 use App\Models\Movie;
 use App\Models\PriceTier;
 use App\Models\Rental;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\RentalService;
 use Carbon\Carbon;
@@ -31,7 +32,7 @@ class RentalFlowTest extends TestCase
     private function movie(int $stock = 2, float $price = 10): Movie
     {
         return Movie::factory()->create([
-            'stock'         => $stock,
+            'stock' => $stock,
             'price_tier_id' => PriceTier::factory()->create(['daily_price' => $price])->id,
         ]);
     }
@@ -374,7 +375,7 @@ class RentalFlowTest extends TestCase
         $this->actingAs($user)->post(route('reviews.store', Rental::first()), ['rating' => 5])
             ->assertSessionHas('error');
 
-        $this->assertSame(0, \App\Models\Review::count());
+        $this->assertSame(0, Review::count());
     }
 
     public function test_cannot_review_someone_elses_rental(): void
@@ -386,7 +387,7 @@ class RentalFlowTest extends TestCase
             ->post(route('reviews.store', Rental::first()), ['rating' => 5])
             ->assertForbidden();
 
-        $this->assertSame(0, \App\Models\Review::count());
+        $this->assertSame(0, Review::count());
     }
 
     public function test_review_is_accepted_once_after_pickup(): void
@@ -400,8 +401,8 @@ class RentalFlowTest extends TestCase
         $this->actingAs($user)->post(route('reviews.store', Rental::first()), ['rating' => 1])
             ->assertSessionHas('error');
 
-        $this->assertSame(1, \App\Models\Review::count());
-        $this->assertSame(4, \App\Models\Review::first()->rating);
+        $this->assertSame(1, Review::count());
+        $this->assertSame(4, Review::first()->rating);
     }
 
     // ------------------------------------------------------------------ telas
@@ -427,5 +428,4 @@ class RentalFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Cancelar reserva');
     }
-
 }

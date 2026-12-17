@@ -2,19 +2,21 @@
 
 namespace App\Services;
 
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Http\Client\ConnectionException;
 use App\Exceptions\TmdbException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 /**
  * Acesso à API do TMDB: chave, idioma, tempo limite e SSL ficam só aqui.
- * Lança ConnectionException se a API não responder; quem chama decide o que mostrar.
+ * searchMovies() e movieDetails() lançam TmdbException com a mensagem pronta para o admin.
+ * movieGenres() devolve [] em caso de falha, e só get() deixa ConnectionException passar.
  */
 class TmdbClient
 {
     private const API = 'https://api.themoviedb.org/3';
+
     private const IMG = 'https://image.tmdb.org/t/p';
 
     /** Sem chave no .env a API sempre recusa. */
@@ -28,8 +30,8 @@ class TmdbClient
         // Tempo limite para a tela não ficar travada se a API não responder
         return Http::timeout(10)
             ->withOptions(['verify' => config('services.tmdb.verify', true)])
-            ->get(self::API . $path, [
-                'api_key'  => config('services.tmdb.key'),
+            ->get(self::API.$path, [
+                'api_key' => config('services.tmdb.key'),
                 'language' => 'pt-BR',
                 ...$query,
             ]);
@@ -49,7 +51,7 @@ class TmdbClient
             'id' => $movie['id'],
             'title' => $movie['title'] ?? '',
             'year' => substr($movie['release_date'] ?? '', 0, 4) ?: null,
-            'poster' => ! empty($movie['poster_path']) ? self::IMG . '/w92' . $movie['poster_path'] : null,
+            'poster' => ! empty($movie['poster_path']) ? self::IMG.'/w92'.$movie['poster_path'] : null,
         ])->values()->all();
     }
 
@@ -66,7 +68,7 @@ class TmdbClient
             'synopsis' => $movie['overview'] ?? '',
             'year' => (int) substr($movie['release_date'] ?? '', 0, 4) ?: null,
             'duration' => $movie['runtime'] ?? null,
-            'cover' => ! empty($movie['poster_path']) ? self::IMG . '/w500' . $movie['poster_path'] : null,
+            'cover' => ! empty($movie['poster_path']) ? self::IMG.'/w500'.$movie['poster_path'] : null,
             // Mantém a ordem do TMDB; o primeiro gênero é o principal.
             'genres' => collect($movie['genres'] ?? [])->map(fn ($genre) => [
                 'id' => $genre['id'],
